@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mindmap Các loại hình báo chí - truyền thông</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f7f8fa;
+      --card: #ffffff;
+      --ink: #1e2430;
+      --muted: #5f687a;
+      --line: #e2e6ee;
+      /* Cấp 1: Nút trung tâm (to nhất) */
+.node.center {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+/* Cấp 2: 8 loại hình chính */
+.node.topic {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+/* Cấp 3: Khái niệm */
+.concept-top {
+  font-size: 15px;
+  font-weight: 700;
+}
+.node.concept {
+  font-size: 15px;
+  line-height: 1.5;
+}
+.concept-hint {
+  font-size: 13px;
+}
+
+/* Cấp 4: Tiêu đề hộp phân loại */
+.box-card-title {
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+/* Cấp 5: Các ý con / chip (nhỏ nhất) */
+.chip {
+  font-size: 11.5px;
+}
+
+/* Thông tin sinh viên dưới cùng */
+.node.meta {
+  font-size: 12px;
+}
+    }
+    * { box-sizing: border-box; }
+  body {
+  margin: 0;
+  font-family: "Roboto", Arial, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+input, button {
+  font-family: inherit;
+}
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      background: var(--card);
+      border-bottom: 1px solid var(--line);
+      z-index: 20;
+    }
+    .title { font-weight: 700; font-size: 15px; }
+    .controls { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    input, button {
+      font-family: inherit;
+      font-size: 12.5px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--ink);
+      cursor: pointer;
+    }
+    button:hover { border-color: #9aa6bd; }
+    button.active { background: #1e2430; color: #fff; border-color: #1e2430; }
+    .zoom-readout { font-size: 12px; color: var(--muted); min-width: 44px; text-align: center; }
+
+    .workspace {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      position: relative;
+    }
+    .stage-wrap {
+      position: relative;
+      flex: 1;
+      overflow: auto;
+      cursor: grab;
+      user-select: none;
+      background: radial-gradient(#d4dae5 1.1px, transparent 1.1px);
+      background-size: 18px 18px;
+    }
+    .stage-wrap.grabbing { cursor: grabbing; }
+    .stage-sizer { position: relative; }
+    .stage {
+      position: relative;
+      transform-origin: 0 0;
+      transition: transform .12s ease-out;
+    }
+    svg.wires {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .node {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      border-radius: 22px;
+      padding: 13px 20px;
+      cursor: pointer;
+      transition: transform .15s ease, box-shadow .15s ease;
+      z-index: 5;
+      text-align: center;
+    }
+    .node:hover {
+      transform: translate(-50%, -53%);
+      box-shadow: 0 10px 24px rgba(30, 36, 48, .09);
+    }
+    .node.center {
+      background: #fbd9d3;
+      color: #b91c1c;
+      font-weight: 800;
+      font-size: 17px;
+      line-height: 1.35;
+      padding: 26px 38px;
+      border-radius: 999px;
+      min-width: 310px;
+      z-index: 8;
+    }
+    .node.meta {
+      background: #23272e;
+      color: #ffffff;
+      border-radius: 999px;
+      padding: 14px 28px;
+      font-size: 12.5px;
+      font-style: italic;
+      line-height: 1.45;
+      cursor: default;
+      z-index: 8;
+    }
+    .node.meta:hover { transform: translate(-50%, -50%); box-shadow: none; }
+    .node.topic {
+      font-weight: 700;
+      font-size: 13.5px;
+      min-width: 225px;
+      max-width: 285px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .topic-art {
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.72);
+      display: grid;
+      place-items: center;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+    }
+    .node.concept {
+      border-radius: 20px;
+      padding: 14px 18px;
+      width: 295px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      text-align: left;
+      z-index: 6;
+    }
+    .concept-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .concept-def { font-style: italic; }
+    .concept-hint {
+      display: block;
+      margin-top: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      opacity: .8;
+      text-align: right;
+    }
+    .node.box-card {
+      background: #ffffff;
+      border: 2.5px solid var(--c, #ec4899);
+      border-radius: 20px;
+      padding: 13px 16px;
+      width: 325px;
+      text-align: left;
+      cursor: default;
+      z-index: 6;
+      box-shadow: 0 8px 22px rgba(30, 36, 48, .05);
+    }
+    .node.box-card:hover { transform: translate(-50%, -50%); }
+    .box-card-title { font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      font-size: 11.5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #f3f5f9;
+      color: #1e293b;
+      line-height: 1.35;
+    }
+    .match { box-shadow: 0 0 0 3px #f59e0b !important; }
+
+    aside {
+      width: 365px;
+      background: var(--card);
+      border-left: 1px solid var(--line);
+      padding: 20px;
+      overflow: auto;
+      display: none;
+    }
+    aside.open { display: block; }
+    .aside-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .aside-hero {
+      border-radius: 18px;
+      padding: 14px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    aside h2 { margin: 0; font-size: 17px; }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .def { font-size: 13.5px; line-height: 1.6; margin: 0 0 14px; }
+    .panel-branches { display: flex; flex-direction: column; gap: 10px; }
+    .panel-branch {
+      border: 1.5px solid var(--c, #e2e6ee);
+      border-radius: 14px;
+      padding: 10px 12px;
+      background: #fafbfe;
+    }
+    .panel-branch-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title">Mindmap Các loại hình báo chí - truyền thông
+      <input id="search" type="search" placeholder="Tìm ý nhanh (vd: podcast, T13...)" />
+      <button id="expandAll">Mở tất cả</button>
+      <button id="collapseAll">Thu gọn</button>
+      <button id="zoomOut">−</button>
+      <span class="zoom-readout" id="zoomLabel">100%</span>
+      <button id="zoomIn">+</button>
+      <button id="fitAll">Zoom toàn mindmap</button>
+      <button id="togglePanel">Bảng chi tiết</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <div class="stage-wrap" id="wrap">
+      <div class="stage-sizer" id="sizer">
+        <div class="stage" id="stage">
+          <svg class="wires" id="wires"></svg>
+        </div>
+      </div>
+    </div>
+    <aside id="panel">
+      <div class="aside-head">
+        <span class="badge" id="badge" style="background:#fbd9d3;color:#b91c1c;">Tổng quan</span>
+        <button id="closePanel" title="Đóng bảng">✕</button>
+      </div>
+      <div class="aside-hero" id="panelHero" style="background:#fbd9d3;">
+        <div id="panelArt"></div>
+        <div>
+          <h2 id="panelTitle">Bấm vào từng nhánh</h2>
+          <div style="font-size:12px;opacity:.75;" id="panelSubCount">8 loại hình truyền thông</div>
+        </div>
+      </div>
+      <p class="def" id="panelDef">Bấm loại hình để mở khái niệm, bấm khái niệm để mở các nhánh phân loại</p>
+      <div class="panel-branches" id="panelBranches"></div>
+    </aside>
+  </div>
+
+  <script>
+    const ART = {
+      print: `<svg width="26" height="26" viewBox="0 0 28 28" fill="none"><rect x="4" y="4" width="20" height="20" rx="3" stroke="#831843" stroke-width="2"/><path d="M8 9h12M8 13h7M8 17h12M8 20h6" stroke="#ec4899" stroke-width="2" stroke-linecap="round"/></svg>`,
+      online: `<svg width="26" height="26" viewBox="0 0 28 28" fill="none"><rect x="3" y="5" width="22" height="16" rx="2.5" stroke="#7c2d12" stroke-width="2"/><path d="M10 24h8M14 21v3M8 11l3 2.5L8 16M13 16h6" stroke="#d94e32" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      tv: `<svg width="26" height="26" viewBox="0 0 28 28" fill="none"><rect x="3" y="7" width="22" height="15" rx="3" stroke="#78350f" stroke-width="2"/><path d="M10 4l4 3 4-3M11 11.5l6 3-6 3v-6z" fill="#e09f24"/></svg>`,
+      radio: `<svg width="26" height="26" viewBox="0 0 28 28" fill="none"><rect x="4" y="10" width="20" height="13" rx="3" stroke="#713f12" stroke-width="2"/><path d="M8 10L20 4" stroke="#eab308" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="16.5" r="2.5" stroke="#eab308" stroke-width="2"/><path d="M16 14.5h4M16 18.5h4" stroke="#713f12" stroke-width="2" stroke-linecap="round"/></svg>`,
+      books: `<svg width="26" height="26" viewBox="0 0 28 28" fill="none"><path d="M14 7c-2.5-1.8-6-2-9-1.5v16c3-.5 6.5-.3 9 1.5 2.5-1.8 6-2 9-1.5v-16c-3-.5-6.5-.3-9 1.5z" stroke="#3b0764" stroke-width="2" stroke-linejoin="round"/><path d="M14 7v16.5" stroke="#8b6be6" stroke-width="2"/></svg>`,
+      ads: `<svg width="26" height="26" viewBox="0 0 28 28" fill="none"><path d="M5 13h4l9-5v14l-9-5H5v-4z" stroke="#0c4a6e" stroke-width="2" stroke-linejoin="round"/><path d="M21 11c1.8 1.5 1.8 4.5 0 6" stroke="#4ea1f3" stroke-width="2" stroke-linecap="round"/></svg>`,
+      cinema: `<svg width="26" height="26" viewBox="0 0 28 28" fill="none"><rect x="4" y="5" width="20" height="18" rx="2.5" stroke="#134e4a" stroke-width="2"/><path d="M4 10h20M9 5v5M14 5v5M19 5v5" stroke="#59c3bd" stroke-width="2"/><path d="M12 13.5l5 3-5 3v-6z" fill="#134e4a"/></svg>`,
+      internet: `<svg width="26" height="26" viewBox="0 0 28 28" fill="none"><circle cx="14" cy="14" r="9.5" stroke="#14532d" stroke-width="2"/><ellipse cx="14" cy="14" rx="4.5" ry="9.5" stroke="#56b868" stroke-width="1.8"/><path d="M4.8 14h18.4" stroke="#56b868" stroke-width="1.8"/></svg>`
+    };
+
+    const TOPICS = [
+      {
+        id: "print", side: "left",
+        bg: "#f7d4eb", stroke: "#ec4899", text: "#831843",
+        title: "BÁO IN",
+        def: "Một loại hình báo chí sử dụng chữ viết, hình ảnh, biểu đồ và các ký hiệu được in trên giấy để truyền tải thông tin đến công chúng.",
+        subs: [
+          { label: "Theo kỳ hạn", items: ["Nhật báo (báo ngày)", "Tuần báo / định kỳ nhiều tuần", "Tạp chí định kỳ"] },
+          { label: "Theo cơ quan chủ quản", items: ["Cơ quan của Đảng", "Cơ quan Nhà nước & bộ, ngành", "Mặt trận & tổ chức CT-XH"] },
+          { label: "Theo đối tượng công chúng", items: ["Độc giả phổ thông", "Thiếu niên, nhi đồng", "Tri thức, nhà khoa học", "Đồng bào & dân tộc thiểu số"] },
+          { label: "Theo địa bàn & phạm vi", items: ["Trung ương", "Địa phương", "Phát hành ra nước ngoài"] },
+          { label: "Theo nội dung & chuyên ngành", items: ["Chính trị, xã hội", "Kinh tế tài chính", "Văn hóa, nghệ thuật, thể thao", "Pháp luật & tư pháp"] },
+          { label: "Theo khuôn khổ & hình thức", items: ["Khổ lớn", "Khổ vừa", "Khổ bé"] }
+        ]
+      },
+      {
+        id: "online", side: "left",
+        bg: "#fad7cf", stroke: "#d94e32", text: "#7c2d12",
+        title: "BÁO MẠNG ĐIỆN TỬ",
+        def: "Loại hình báo chí được sản xuất, xuất bản và truyền tải trên môi trường Internet, cho phép tiếp cận nhanh, đa phương tiện và tương tác trực tiếp.",
+        subs: [
+          { label: "Theo hình thức sở hữu", items: ["Nhà nước", "Tư nhân, hợp tác"] },
+          { label: "Theo hướng phát triển", items: ["Phiên bản số của báo truyền thống", "Độc lập, chuyên biệt"] },
+          { label: "Theo loại hình nội dung", items: ["Tổng hợp", "Chuyên ngành"] }
+        ]
+      },
+      {
+        id: "tv", side: "left",
+        bg: "#faeccb", stroke: "#e09f24", text: "#78350f",
+        title: "BÁO TRUYỀN HÌNH",
+        def: "Là loại hình báo chí sử dụng hình ảnh động, âm thanh, lời nói, chữ viết và đồ họa để thu thập, xử lý và truyền tải thông tin qua phương tiện truyền hình.",
+        subs: [
+          { label: "Theo thể loại truyền hình", items: ["Tin truyền hình (vắn, ngắn, sâu)", "Phóng sự truyền hình", "Phỏng vấn truyền hình", "Ký sự truyền hình", "Phim tài liệu truyền hình", "Tọa đàm truyền hình"] }
+        ]
+      },
+      {
+        id: "radio", side: "left",
+        bg: "#fbf4cf", stroke: "#eab308", text: "#713f12",
+        title: "BÁO PHÁT THANH",
+        def: "Loại hình báo chí truyền tải thông tin đến công chúng bằng âm thanh, thông qua sóng vô tuyến điện hoặc các nền tảng số.",
+        subs: [
+          { label: "Theo nội dung chủ đạo", items: ["Thời sự, chính trị", "Văn hóa, giáo dục, đời sống", "Âm nhạc, giải trí", "Giao thông", "Đối ngoại & tiếng dân tộc"] },
+          { label: "Theo thể loại báo chí", items: ["Tin phát thanh", "Phóng sự phát thanh", "Phỏng vấn phát thanh", "Tường thuật phát thanh", "Bình luận phát thanh", "Tọa đàm phát thanh"] },
+          { label: "Theo phương thức phát sóng", items: ["Trực tiếp", "Ghi âm", "Trực tuyến", "Podcast theo yêu cầu"] }
+        ]
+      },
+      {
+        id: "books", side: "right",
+        bg: "#dfd8f7", stroke: "#8b6be6", text: "#3b0764",
+        title: "SÁCH",
+        def: "Sản phẩm văn hóa đặc biệt của nhân loại, là nơi lưu giữ, truyền tải, phát triển tri thức qua nhiều thế hệ và chứng minh thành tựu loài người.",
+        subs: [
+          { label: "Theo nội dung & chủ đề", items: ["Văn học", "Lịch sử", "Khoa học tự nhiên", "Khoa học xã hội", "Kinh tế", "Chính trị", "Triết học", "Tâm lý học", "Giáo dục", "Nghệ thuật", "Công nghệ"] },
+          { label: "Theo mục đích sử dụng", items: ["Sách giáo khoa", "Sách tham khảo", "Sách nghiên cứu", "Sách hướng dẫn", "Sách giải trí"] },
+          { label: "Theo đối tượng độc giả", items: ["Thiếu nhi", "Thanh thiếu niên", "Người trưởng thành", "Nhóm độc giả chuyên biệt"] },
+          { label: "Theo hình thức xuất bản", items: ["Sách in", "Sách điện tử", "Sách nói", "Sách tương tác tổng hợp"] }
+        ]
+      },
+      {
+        id: "ads", side: "right",
+        bg: "#d9ecfb", stroke: "#4ea1f3", text: "#0c4a6e",
+        title: "QUẢNG CÁO",
+        def: "Là hoạt động truyền tải thông điệp nhằm tạo sự chú ý, hình thành nhận thức và tác động đến thái độ hoặc hành vi của công chúng.",
+        subs: [
+          { label: "Theo mục tiêu", items: ["Sản phẩm & phi sản phẩm", "Thương mại & phi thương mại", "Nhu cầu cơ bản & cụ thể"] },
+          { label: "Theo chức năng", items: ["Tác động trực tiếp", "Tác động gián tiếp"] },
+          { label: "Theo phương tiện", items: ["Truyền hình", "In ấn", "Ngoài trời", "Internet"] }
+        ]
+      },
+      {
+        id: "cinema", side: "right",
+        bg: "#e2f5f4", stroke: "#59c3bd", text: "#134e4a",
+        title: "ĐIỆN ẢNH",
+        def: "Loại hình nghệ thuật sử dụng hình ảnh động kết hợp với âm thanh để kể chuyện, phản ánh đời sống và truyền tải tư tưởng, cảm xúc của người sáng tạo đến khán giả.",
+        subs: [
+          { label: "Theo loại hình", items: ["Phim truyện", "Phim hoạt hình", "Phim thể nghiệm", "Phim tài liệu"] },
+          { label: "Theo nội dung", items: ["Hành động", "Hài", "Chính kịch", "Lãng mạn", "Kinh dị", "Khác (Phiêu lưu, giật gân, bí ẩn, tội phạm, khoa học viễn tưởng, kì ảo, lịch sử, âm nhạc, thể thao gia đình)"] },
+          { label: "Theo mục đích & mô hình sản xuất", items: ["Mục đích: thương mại, nghệ thuật, giáo dục, tuyên truyền, quảng cáo, thử nghiệm", "Mô hình: hãng phim lớn, độc lập, hợp tác, nhà nước tài trợ, tự sản xuất, cộng đồng"] },
+          { label: "Theo độ tuổi", items: ["P (khán giả mọi độ tuổi)", "T18 (18+)", "T16 (16+)", "T13 (13+)", "K (dưới 13 với điều kiện xem cùng người giám hộ)", "C (phim không được phép phổ biến)"] }
+        ]
+      },
+      {
+        id: "internet", side: "right",
+        bg: "#dcf2dc", stroke: "#56b868", text: "#14532d",
+        title: "CÁC DẠNG THỨC TRUYỀN THÔNG TRÊN INTERNET",
+        def: "Là các hình thức tổ chức, thể hiện các hoạt động truyền thông trên môi trường Internet nhằm truyền tải thông tin, thông điệp đến công chúng.",
+        subs: [
+          { label: "Theo phiên bản số của các loại hình", items: ["Báo in số hóa", "Báo phát thanh số", "Báo truyền hình số", "Báo mạng điện tử", "Sách số", "Quảng cáo", "Điện ảnh"] },
+          { label: "Theo mạng xã hội", items: ["Văn bản", "Âm thanh", "Video, hình ảnh", "Tích hợp đa phương tiện"] },
+          { label: "Theo kênh truyền thông khác", items: ["Website", "Blog", "Cổng TTĐT", "Thư bản tin", "Công cụ tìm kiếm", "Trợ lý AI", "OTT & nền tảng chuyên biệt"] }
+        ]
+      }
+    ];
+
+    const state = {
+      openTopics: new Set(),
+      openBoxes: new Set(),
+      panelOpen: false,
+      zoom: 1
+    };
+
+    const wrap = document.getElementById("wrap");
+    const sizer = document.getElementById("sizer");
+    const stage = document.getElementById("stage");
+    const wires = document.getElementById("wires");
+    const panel = document.getElementById("panel");
+    const toggleBtn = document.getElementById("togglePanel");
+
+    function estimateBoxHeight(sub) {
+      const chars = sub.items.join(" ").length;
+      const lines = Math.max(1, Math.ceil(chars / 38));
+      return 56 + lines * 24;
+    }
+
+    function curvePath(x1, y1, x2, y2) {
+      const mx = (x1 + x2) / 2;
+      return `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`;
+    }
+
+    function addLine(d, stroke, width = 2.2, dash = "") {
+      const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      p.setAttribute("d", d);
+      p.setAttribute("stroke", stroke);
+      p.setAttribute("stroke-width", width);
+      p.setAttribute("fill", "none");
+      if (dash) p.setAttribute("stroke-dasharray", dash);
+      wires.appendChild(p);
+    }
+
+    function syncPanelUI() {
+      panel.classList.toggle("open", state.panelOpen);
+      toggleBtn.classList.toggle("active", state.panelOpen);
+    }
+
+    function updatePanel(topic, query = "") {
+      const q = query.trim().toLowerCase();
+      document.getElementById("badge").style.background = topic.bg;
+      document.getElementById("badge").style.color = topic.text;
+      document.getElementById("badge").textContent = topic.title;
+      document.getElementById("panelHero").style.background = topic.bg;
+      document.getElementById("panelHero").style.color = topic.text;
+      document.getElementById("panelArt").innerHTML = ART[topic.id] || "";
+      document.getElementById("panelTitle").textContent = topic.title;
+      document.getElementById("panelSubCount").textContent = `${topic.subs.length} nhánh phân loại`;
+      document.getElementById("panelDef").textContent = topic.def;
+
+      document.getElementById("panelBranches").innerHTML = topic.subs.map(s =>
+        `<div class="panel-branch" style="--c:${topic.stroke}">` +
+          `<div class="panel-branch-title" style="color:${topic.text}">${s.label}</div>` +
+          `<div class="chips">${s.items.map(item => {
+            const hit = q && item.toLowerCase().includes(q);
+            return `<span class="chip${hit ? " match" : ""}">${item}</span>`;
+          }).join("")}</div>` +
+        `</div>`
+      ).join("");
+    }
+
+    function applyZoom() {
+      stage.style.transform = `scale(${state.zoom})`;
+      document.getElementById("zoomLabel").textContent = Math.round(state.zoom * 100) + "%";
+      const w = parseFloat(stage.dataset.w || 3600);
+      const h = parseFloat(stage.dataset.h || 2400);
+      sizer.style.width = w * state.zoom + "px";
+      sizer.style.height = h * state.zoom + "px";
+    }
+
+    function fitAll() {
+      const w = parseFloat(stage.dataset.w || 3600);
+      const h = parseFloat(stage.dataset.h || 2400);
+      const ratio = Math.min((wrap.clientWidth - 48) / w, (wrap.clientHeight - 48) / h, 1);
+      state.zoom = Math.max(0.16, Number(ratio.toFixed(2)));
+      applyZoom();
+      wrap.scrollTo({ left: 0, top: 0, behavior: "smooth" });
+    }
+
+    function render(query = "") {
+      const q = query.trim().toLowerCase();
+      stage.querySelectorAll(".node").forEach(n => n.remove());
+      wires.innerHTML = "";
+
+      const SIDE_GAP = 32;
+      const BOX_GAP = 22;
+      const leftTopics = TOPICS.filter(t => t.side === "left");
+      const rightTopics = TOPICS.filter(t => t.side === "right");
+
+      function computeSide(list) {
+        let cursorY = 120;
+        const blocks = list.map(t => {
+          const matched = q && (
+            t.title.toLowerCase().includes(q) ||
+            t.def.toLowerCase().includes(q) ||
+            t.subs.some(s => s.label.toLowerCase().includes(q) || s.items.some(i => i.toLowerCase().includes(q)))
+          );
+          const showConcept = state.openTopics.has(t.id) || state.openBoxes.has(t.id) || Boolean(q && matched);
+          const showBoxes = state.openBoxes.has(t.id) || Boolean(q && matched);
+
+          let boxesH = 0;
+          if (showBoxes) {
+            boxesH = t.subs.reduce((acc, s) => acc + estimateBoxHeight(s), 0) + (t.subs.length - 1) * BOX_GAP;
+          }
+          const h = Math.max(175, boxesH + 60);
+          const centerY = cursorY + h / 2;
+          cursorY += h + SIDE_GAP;
+          return { topic: t, centerY, showConcept, showBoxes, matched };
+        });
+        return { blocks, totalH: cursorY + 120 };
+      }
+
+      const left = computeSide(leftTopics);
+      const right = computeSide(rightTopics);
+      const centerY = Math.max(left.totalH, right.totalH) / 2;
+
+      const hasAnyBoxes = [...state.openBoxes].length > 0 || Boolean(q);
+      const centerX = hasAnyBoxes ? 2500 : 1250;
+      const stageW = hasAnyBoxes ? 5000 : 2500;
+      const stageH = Math.max(centerY * 2, 1600);
+
+      stage.style.width = stageW + "px";
+      stage.style.height = stageH + "px";
+      stage.dataset.w = stageW;
+      stage.dataset.h = stageH;
+      wires.setAttribute("viewBox", `0 0 ${stageW} ${stageH}`);
+
+      const metaY = centerY + 175;
+      addLine(`M ${centerX} ${centerY + 42} L ${centerX} ${metaY - 34}`, "#9ca3af", 3);
+
+      const centerEl = document.createElement("div");
+      centerEl.className = "node center";
+      centerEl.style.left = centerX + "px";
+      centerEl.style.top = centerY + "px";
+      centerEl.innerHTML = "CÁC LOẠI HÌNH BÁO CHÍ,<br>TRUYỀN THÔNG";
+      stage.appendChild(centerEl);
+
+      const metaEl = document.createElement("div");
+      metaEl.className = "node meta";
+      metaEl.style.left = centerX + "px";
+      metaEl.style.top = metaY + "px";
+      metaEl.innerHTML = "Nguyễn Định Ly Xuân<br>TTĐPT A1K45<br>MSV: 2551040055";
+      stage.appendChild(metaEl);
+
+      function drawSide(blocks, dir) {
+        blocks.forEach(({ topic: t, centerY: ty, showConcept, showBoxes, matched }) => {
+          const topicX = centerX + dir * (hasAnyBoxes ? 440 : 380);
+          addLine(curvePath(centerX + dir * 145, centerY, topicX - dir * 115, ty), t.stroke, 3.5);
+
+          const el = document.createElement("div");
+          el.className = "node topic" + (matched ? " match" : "");
+          el.style.left = topicX + "px";
+          el.style.top = ty + "px";
+          el.style.background = t.bg;
+          el.style.color = t.text;
+          el.innerHTML = `<span class="topic-art">${ART[t.id] || ""}</span><span>${t.title}</span>`;
+          el.onclick = () => {
+            if (state.openTopics.has(t.id) || state.openBoxes.has(t.id)) {
+              state.openTopics.delete(t.id);
+              state.openBoxes.delete(t.id);
+            } else {
+              state.openTopics.add(t.id);
+              updatePanel(t, document.getElementById("search").value);
+            }
+            render(document.getElementById("search").value);
+          };
+          stage.appendChild(el);
+
+          if (showConcept) {
+            const conceptX = topicX + dir * 330;
+            addLine(curvePath(topicX + dir * 115, ty, conceptX - dir * 148, ty), t.stroke, 2.5);
+
+            const defHit = q && t.def.toLowerCase().includes(q);
+            const cEl = document.createElement("div");
+            cEl.className = "node concept" + (defHit ? " match" : "");
+            cEl.style.left = conceptX + "px";
+            cEl.style.top = ty + "px";
+            cEl.style.background = t.bg;
+            cEl.style.color = t.text;
+            cEl.innerHTML =
+              `<div class="concept-top">${ART[t.id] || ""}<span>Khái niệm</span></div>` +
+              `<div class="concept-def">${t.def}</div>` +
+              `<span class="concept-hint">${showBoxes ? "− Thu gọn hộp" : "+ Mở hộp phân loại"}</span>`;
+            cEl.onclick = (e) => {
+              e.stopPropagation();
+              if (state.openBoxes.has(t.id)) state.openBoxes.delete(t.id);
+              else state.openBoxes.add(t.id);
+              updatePanel(t, document.getElementById("search").value);
+              render(document.getElementById("search").value);
+            };
+            stage.appendChild(cEl);
+
+            if (showBoxes) {
+              const boxX = conceptX + dir * 365;
+              const heights = t.subs.map(estimateBoxHeight);
+              const totalH = heights.reduce((a, b) => a + b, 0) + (t.subs.length - 1) * BOX_GAP;
+              let by = ty - totalH / 2;
+
+              t.subs.forEach((s, idx) => {
+                const h = heights[idx];
+                const cardY = by + h / 2;
+                by += h + BOX_GAP;
+
+                addLine(curvePath(conceptX + dir * 148, ty, boxX - dir * 162, cardY), t.stroke, 2.2, "6 5");
+
+                const card = document.createElement("div");
+                card.className = "node box-card";
+                card.style.left = boxX + "px";
+                card.style.top = cardY + "px";
+                card.style.setProperty("--c", t.stroke);
+                card.innerHTML =
+                  `<div class="box-card-title" style="color:${t.text}">${s.label}</div>` +
+                  `<div class="chips">${s.items.map(item => {
+                    const hit = q && item.toLowerCase().includes(q);
+                    return `<span class="chip${hit ? " match" : ""}">${item}</span>`;
+                  }).join("")}</div>`;
+                stage.appendChild(card);
+              });
+            }
+          }
+        });
+      }
+
+      drawSide(left.blocks, -1);
+      drawSide(right.blocks, 1);
+      applyZoom();
+    }
+
+    let isPanning = false, panStartX = 0, panStartY = 0, scrollStartLeft = 0, scrollStartTop = 0, movedWhileDrag = false;
+    wrap.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0 || e.target.closest(".node, button, input, aside")) return;
+      isPanning = true;
+      movedWhileDrag = false;
+      panStartX = e.clientX;
+      panStartY = e.clientY;
+      scrollStartLeft = wrap.scrollLeft;
+      scrollStartTop = wrap.scrollTop;
+      wrap.classList.add("grabbing");
+      wrap.setPointerCapture(e.pointerId);
+    });
+    wrap.addEventListener("pointermove", (e) => {
+      if (!isPanning) return;
+      const dx = e.clientX - panStartX;
+      const dy = e.clientY - panStartY;
+      if (Math.hypot(dx, dy) > 4) movedWhileDrag = true;
+      wrap.scrollLeft = scrollStartLeft - dx;
+      wrap.scrollTop = scrollStartTop - dy;
+    });
+    function stopPan(e) {
+      if (!isPanning) return;
+      isPanning = false;
+      wrap.classList.remove("grabbing");
+      if (e && wrap.hasPointerCapture(e.pointerId)) wrap.releasePointerCapture(e.pointerId);
+      if (movedWhileDrag) {
+        const swallowClick = (ev) => { ev.stopPropagation(); ev.preventDefault(); };
+        window.addEventListener("click", swallowClick, { capture: true, once: true });
+        setTimeout(() => window.removeEventListener("click", swallowClick, { capture: true }), 0);
+      }
+    }
+    wrap.addEventListener("pointerup", stopPan);
+    wrap.addEventListener("pointercancel", stopPan);
+
+    document.getElementById("expandAll").onclick = () => {
+      TOPICS.forEach(t => { state.openTopics.add(t.id); state.openBoxes.add(t.id); });
+      render(document.getElementById("search").value);
+      setTimeout(fitAll, 40);
+    };
+    document.getElementById("collapseAll").onclick = () => {
+      state.openTopics.clear();
+      state.openBoxes.clear();
+      document.getElementById("search").value = "";
+      state.zoom = 1;
+      render("");
+      wrap.scrollTo({ left: Math.max(0, 1250 - wrap.clientWidth / 2), top: Math.max(0, 720 - wrap.clientHeight / 2), behavior: "smooth" });
+    };
+    document.getElementById("zoomIn").onclick = () => { state.zoom = Math.min(2, Number((state.zoom + 0.06).toFixed(2))); applyZoom(); };
+    document.getElementById("zoomOut").onclick = () => { state.zoom = Math.max(0.16, Number((state.zoom - 0.06).toFixed(2))); applyZoom(); };
+    document.getElementById("fitAll").onclick = fitAll;
+
+    wrap.addEventListener("wheel", (e) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      const step = e.deltaY < 0 ? 0.03 : -0.03;
+      state.zoom = Math.min(2, Math.max(0.16, Number((state.zoom + step).toFixed(2))));
+      applyZoom();
+    }, { passive: false });
+
+    toggleBtn.onclick = () => { state.panelOpen = !state.panelOpen; syncPanelUI(); };
+    document.getElementById("closePanel").onclick = () => { state.panelOpen = false; syncPanelUI(); };
+    document.getElementById("search").addEventListener("input", e => render(e.target.value));
+
+    syncPanelUI();
+    render();
+    setTimeout(() => {
+      wrap.scrollLeft = Math.max(0, 1250 - wrap.clientWidth / 2);
+      wrap.scrollTop = Math.max(0, 720 - wrap.clientHeight / 2);
+    }, 60);
+  </script>
+</body>
+</html>
